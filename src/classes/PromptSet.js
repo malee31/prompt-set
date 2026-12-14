@@ -1,4 +1,4 @@
-const { inquirer } = require("../Configurer.js");
+const { select } = require("@inquirer/prompts");
 const Promptlet = require("./Promptlet.js");
 
 class PromptSet {
@@ -137,7 +137,7 @@ class PromptSet {
 
 		const addValue = constructorArgs instanceof Promptlet ? constructorArgs : new Promptlet(constructorArgs);
 		this.add(addValue);
-		
+
 		return this;
 	}
 
@@ -276,17 +276,15 @@ class PromptSet {
 		const choiceList = this.generateList();
 		// Automatically return first item if no other options are available
 		if(choiceList.length === 1) return this.searchSet(choiceList[0].value);
-		const chosenPrompt = await inquirer({
-			type: "list",
-			name: "SELECTED_PROMPTLET",
-			default: this.defaultPosition,
+		this.defaultPosition = await select({
+			type: "select",
 			message: "Choose a prompt to answer",
-			choices: choiceList
+			choices: choiceList,
+			required: true,
+			default: this.defaultPosition
 		});
 
 		this.clearConsole();
-
-		this.defaultPosition = chosenPrompt["SELECTED_PROMPTLET"];
 
 		return this.defaultPosition === this.finishPrompt.name ? this.finishPrompt : this.searchSet(this.defaultPosition);
 	}

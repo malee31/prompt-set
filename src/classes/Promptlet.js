@@ -313,7 +313,7 @@ class Promptlet {
 	 * @return {{name: string, value: string}} An entry for the PromptSet.selectPromptlet() function's prompt
 	 */
 	generateListing(preSatisfied) {
-		let prefix = "✖️";
+		let prefix = "✖";
 		if(this.satisfied) {
 			if(this.editable) {
 				prefix = "✎";
@@ -335,9 +335,16 @@ class Promptlet {
 	 * @async
 	 * @param {Object} [answers = {}] Object with all the previous Promptlet answers if run by a PromptSet
 	 * @return {string} Resolves to the answer value after inquirer finishes
+	 * @throws {TypeError} Thrown when prompt type is invalid
 	 */
 	async start(answers = {}) {
-		this.value = (await Configurer.inquirer(this.info, answers))[this.name];
+		const promptHandler = Configurer.registeredInputs[this.info.type];
+		if(!promptHandler) throw new TypeError(`Invalid prompt type: ${this.info.type}`);
+
+		this.value = await promptHandler({
+			...this.info,
+			value: answers[this.info.name]
+		});
 		await this.postProcess(answers);
 		this.satisfied = true;
 		return this.value;
@@ -348,7 +355,7 @@ class Promptlet {
 	 * @return {string} String detailing the current state of the Promptlet
 	 */
 	toString() {
-		return `Promptlet <${this.name}>: ${this.info.type} | [${this.optionName}]\nMessage: ${this.info.message}\nStatus: [${this.satisfied ? "✔" : "✖️"} ${this.editable ? "✎" : ""}]\nValue: ${this.value}\nPrerequisites: ${this.prerequisites.join(" & ")}`;
+		return `Promptlet <${this.name}>: ${this.info.type} | [${this.optionName}]\nMessage: ${this.info.message}\nStatus: [${this.satisfied ? "✔" : "✖"} ${this.editable ? "✎" : ""}]\nValue: ${this.value}\nPrerequisites: ${this.prerequisites.join(" & ")}`;
 	}
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "prompt-set",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "description": "Create quick setup prompts for users that can be gone through in any order of their choosing as long as some prerequisites are met",
   "main": "index.js",
   "scripts": {
@@ -32,11 +32,11 @@
   },
   "homepage": "https://malee31.github.io/prompt-set/",
   "dependencies": {
-    "inquirer": "^8.2.4"
+    "@inquirer/prompts": "^9.0.0"
   },
   "devDependencies": {
-    "docdash": "^1.2.0",
-    "http-server": "^13.0.0",
-    "jsdoc": "^3.6.7"
+    "docdash": "^2.0.2",
+    "http-server": "^14.1.1",
+    "jsdoc": "^4.0.5"
   }
 }
