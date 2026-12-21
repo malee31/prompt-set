@@ -15,6 +15,7 @@ const Filters = require("../Filters.js");
  * @property {string[]} [prerequisites] Array of Promptlet names. Promptlets with those names must be answered before this instance can run. (Note: Setting prerequisites with this property bypasses function that checks to make sure the Promptlets with these names exist)
  * @property {function|function[]} [filter] Constructor-only shortcut property. All functions in the filter property will be passed to this.addFilter
  * @property {function|function[]} [validate] Constructor-only shortcut property. All functions in the validate property will be passed to this.addValidator
+ * @property {function|function[]} [postProcess] Constructor-only shortcut property. All functions in the postProcess property will be passed to this.addPostProcessor
  * @property {boolean} [allowBlank = true] Constructor-only shortcut property for setter Promptlet.allowBlank
  * @property {boolean} [autoTrim = true] Constructor-only shortcut property for setter Promptlet.autoTrim
  * @property {string|boolean|number} [value = "<Incomplete>"] Constructor-only shortcut property for forcefully setting a value for Promptlet.value without running it first
@@ -37,6 +38,7 @@ class Promptlet {
 		prerequisites: [],
 		validate: [],
 		filter: [],
+		postProcess: [],
 		allowBlank: true,
 		autoTrim: true,
 		value: "<Incomplete>",
@@ -54,7 +56,7 @@ class Promptlet {
 	 * @classdesc Class that manages individual prompts and their responses. Wraps inquirer.prompt()
 	 * @alias Promptlet
 	 * @memberOf module:Prompt-Set.Classes
-	 * @param {PromptletOptions} info Object with all the prompt configurations passed to inquirer. See the 'inquirer' documentation on npm or Github for specific details. Name property required
+	 * @param {PromptletOptions} info Object with all the prompt configurations passed to inquirer. See the 'inquirer' documentation on npm or GitHub for specific details. Name property required
 	 * @throws {TypeError} Will be thrown if info.name is not a string
 	 */
 	constructor(info) {
@@ -112,14 +114,15 @@ class Promptlet {
 		 */
 		this.postProcessors = [];
 
+		if(this.info.filter) this.addFilter(this.info.filter);
+		if(this.info.validate) this.addValidator(this.info.validate);
+		if(this.info.postProcess) this.addPostProcessor(this.info.postProcess);
+
 		this
 			.autoTrim(this.info.autoTrim)
 			.allowBlank(this.info.allowBlank);
 
-		this
-			.addFilter(this.info.filter)
-			.addValidator(this.info.validate);
-
+		// Injects in a wrapper for Inquirer.js to run the array of validation functions
 		this.info.filter = async(ans, answers) => {
 			let filteredAns = ans;
 			for(const filter of this.filters) {
@@ -295,14 +298,13 @@ class Promptlet {
 	}
 
 	/**
-	 * Runs all the post processor functions with the current value
-	 * Modifies value property
-	 * @param {Object} [answers = {}] Object with all the previous Promptlet answers if run by a PromptSet
+	 * Runs all the post processor functions with the current Promptlet after an answer is received.
+	 * Can modify any part of the Promptlet and useful for dynamically modifying the Promptlet within a PromptSet
 	 * @return {Promptlet} Returns 'this' Promptlet for chaining
 	 */
-	async postProcess(answers = {}) {
+	async postProcess() {
 		for(const postProcessor of this.postProcessors) {
-			this.value = await postProcessor(this.value, answers);
+			await postProcessor(this);
 		}
 		return this;
 	}
@@ -345,7 +347,7 @@ class Promptlet {
 			...this.info,
 			value: answers[this.info.name]
 		});
-		await this.postProcess(answers);
+		await this.postProcess();
 		this.satisfied = true;
 		return this.value;
 	}
