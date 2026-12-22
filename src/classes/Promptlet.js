@@ -19,6 +19,7 @@ const Filters = require("../Filters.js");
  * @property {boolean} [allowBlank = true] Constructor-only shortcut property for setter Promptlet.allowBlank
  * @property {boolean} [autoTrim = true] Constructor-only shortcut property for setter Promptlet.autoTrim
  * @property {string|boolean|number} [value = "<Incomplete>"] Constructor-only shortcut property for forcefully setting a value for Promptlet.value without running it first
+ * @property {boolean} [satisfied = false] Whether this Promptlet is already satisfied or answered. Useful if a default has already been set
  * @property {boolean} [required = false] Whether this Promptlet MUST be answered before closing a PromptSet. Does nothing if Promptlet is run directly
  * @property {boolean} [editable = false] Whether the prompt can be selected and answered again after being completed once
  */
@@ -42,6 +43,7 @@ class Promptlet {
 		allowBlank: true,
 		autoTrim: true,
 		value: "<Incomplete>",
+		satisfied: false,
 		required: false,
 		editable: false
 	};
@@ -86,7 +88,7 @@ class Promptlet {
 		 * Whether this Promptlet has been answered satisfactorily yet
 		 * @type {boolean}
 		 */
-		this.satisfied = false;
+		this.satisfied = Boolean(this.info.satisfied) || false;
 		/**
 		 * Array with a list of names from Promptlets in a PromptSet that must be answered before this instance can be asked
 		 * @type {string[]}
